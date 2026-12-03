@@ -721,7 +721,14 @@ SNES_arr.to_netcdf(
 # Save sparse COO version — SNES is 99.65% sparse; COO ~1.5 GB vs 112 GB dense.
 # Workers in write_biodiversity_GBF4_SNES_scores load this instead of the NC to
 # avoid netCDF4 thread-safety issues and to keep RAM manageable.
-SNES_sparse = sparse.COO.from_numpy(SNES_arr.values)
+# The two presence slices saved here are, in this order, LIKELY and LIKELY_AND_MAYBE = max(LIKELY, MAYBE),
+# unweighted: the same union script_5_2 sets the LIKELY_AND_MAYBE targets on, and the labels LUTO's dataprep
+# gives the two slices. They are picked by label (SNES_arr's presence order follows the meta table).
+# Until 2026-12-03 SNES_arr was saved as it is, so LUTO read the MAYBE class alone as LIKELY_AND_MAYBE.
+SNES_likely_sparse = sparse.COO.from_numpy(SNES_arr.sel(presence='LIKELY').values)
+SNES_maybe_sparse = sparse.COO.from_numpy(SNES_arr.sel(presence='MAYBE').values)
+SNES_sparse = sparse.stack([SNES_likely_sparse, np.maximum(SNES_likely_sparse, SNES_maybe_sparse)], axis=1)
+SNES_sparse = sparse.COO(SNES_sparse.coords.astype(np.int32), SNES_sparse.data, shape=SNES_sparse.shape)   # int32 coordinates (cells < 2**31): half the memory of the int64 sparse.stack gives
 sparse.save_npz(f'{SNES_ECNES_dir}/Processed/bio_DCCEEW_SNES_sparse.npz', SNES_sparse)
 print(f"SNES sparse saved: {SNES_sparse.nnz:,} nonzero  "
       f"({100*SNES_sparse.nnz/SNES_sparse.size:.3f}% dense)  "
@@ -798,7 +805,14 @@ ECNES_arr.to_netcdf(
 )
 
 # Save sparse COO version — ECNES is 99.61% sparse; COO ~88 MB vs 5.6 GB dense.
-ECNES_sparse = sparse.COO.from_numpy(ECNES_arr.values)
+# The two presence slices saved here are, in this order, LIKELY and LIKELY_AND_MAYBE = max(LIKELY, MAYBE),
+# unweighted: the same union script_5_2 sets the LIKELY_AND_MAYBE targets on, and the labels LUTO's dataprep
+# gives the two slices. They are picked by label (ECNES_arr's presence order follows the meta table).
+# Until 2026-12-03 ECNES_arr was saved as it is, so LUTO read the MAYBE class alone as LIKELY_AND_MAYBE.
+ECNES_likely_sparse = sparse.COO.from_numpy(ECNES_arr.sel(presence='LIKELY').values)
+ECNES_maybe_sparse = sparse.COO.from_numpy(ECNES_arr.sel(presence='MAYBE').values)
+ECNES_sparse = sparse.stack([ECNES_likely_sparse, np.maximum(ECNES_likely_sparse, ECNES_maybe_sparse)], axis=1)
+ECNES_sparse = sparse.COO(ECNES_sparse.coords.astype(np.int32), ECNES_sparse.data, shape=ECNES_sparse.shape)   # int32 coordinates (cells < 2**31): half the memory of the int64 sparse.stack gives
 sparse.save_npz(f'{SNES_ECNES_dir}/Processed/bio_DCCEEW_ECNES_sparse.npz', ECNES_sparse)
 print(f"ECNES sparse saved: {ECNES_sparse.nnz:,} nonzero  "
       f"({100*ECNES_sparse.nnz/ECNES_sparse.size:.3f}% dense)  "
