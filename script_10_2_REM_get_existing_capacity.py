@@ -411,9 +411,11 @@ existing_re_capacity_1D = (
     .rename({'z': 'cell'})
     .assign_coords(cell=range(len(luto_cells)))
 )
+# One layer = one chunk (full spatial extent, 1 on every other dim): LUTO reads a whole layer at a time
 existing_re_capacity_1D.to_netcdf(
     RE_DIR / 'processed/renewable_existing_capacity_MW_1D.nc',
-    encoding={'capacity_MW': {'dtype': 'float32', 'zlib': True, 'complevel': 5}}
+    encoding={'capacity_MW': {'dtype': 'float32', 'zlib': True, 'complevel': 5, 'shuffle': True,
+                              'chunksizes': tuple(size if dim == 'cell' else 1 for dim, size in zip(existing_re_capacity_1D.dims, existing_re_capacity_1D.shape))}}
 )
 
 
@@ -440,9 +442,11 @@ existing_re_frac_1D = (
     .rename({'z': 'cell'})
     .assign_coords(cell=range(len(luto_cells)))
 )
+# One layer = one chunk (full spatial extent, 1 on every other dim): LUTO reads a whole layer at a time
 existing_re_frac_1D.to_netcdf(
     RE_DIR / 'processed/renewable_existing_capacity_area_fraction_1D.nc',
-    encoding={'capacity_area_fraction': {'dtype': 'float32', 'zlib': True, 'complevel': 5}}
+    encoding={'capacity_area_fraction': {'dtype': 'float32', 'zlib': True, 'complevel': 5, 'shuffle': True,
+                                         'chunksizes': tuple(size if dim == 'cell' else 1 for dim, size in zip(existing_re_frac_1D.dims, existing_re_frac_1D.shape))}}
 )
 
 

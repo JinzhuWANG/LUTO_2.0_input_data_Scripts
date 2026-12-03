@@ -153,9 +153,12 @@ re_datasets_2D = xr.Dataset({
     'distribution_loss_factor_multiplier': xr_dlf,
     'Cost_of_operation_AUD_kw': xr_opex,
 })
+# One layer = one chunk (full spatial extent, 1 on every other dim): LUTO reads a whole layer at a time
 re_datasets_2D.to_netcdf(
     renewable_path / 'processed/renewable_energy_layers_2D.nc',
-    encoding={ var: {'zlib': True, 'complevel': 5} for var in re_datasets_2D.data_vars}
+    encoding={ var: {'zlib': True, 'complevel': 5, 'shuffle': True,
+                     'chunksizes': tuple(size if dim in ('y', 'x') else 1 for dim, size in zip(re_datasets_2D[var].dims, re_datasets_2D[var].shape))}
+               for var in re_datasets_2D.data_vars}
 )
 
 
@@ -169,9 +172,12 @@ re_datasets_1D = (
     .assign_coords(cell=np.arange(mask_stacked.sum()))
 )
 
+# One layer = one chunk (full spatial extent, 1 on every other dim): LUTO reads a whole layer at a time
 re_datasets_1D.to_netcdf(
     renewable_path / 'processed/renewable_energy_layers_1D.nc',
-    encoding={ var: {'zlib': True, 'complevel': 5} for var in re_datasets_1D.data_vars}
+    encoding={ var: {'zlib': True, 'complevel': 5, 'shuffle': True,
+                     'chunksizes': tuple(size if dim == 'cell' else 1 for dim, size in zip(re_datasets_1D[var].dims, re_datasets_1D[var].shape))}
+               for var in re_datasets_1D.data_vars}
 )
 
 
@@ -198,9 +204,11 @@ re_exclusion_1D = (
 
 re_exclusion_1D.name = 'data'
 
+# One layer = one chunk (full spatial extent, 1 on every other dim): LUTO reads a whole layer at a time
 re_exclusion_1D.to_netcdf(
     renewable_path / 'processed/renewable_QLD_EPBC_MNES_prioritization.nc',
-    encoding={'data': {'zlib': True, 'complevel': 5}}
+    encoding={'data': {'zlib': True, 'complevel': 5, 'shuffle': True,
+                       'chunksizes': tuple(size if dim == 'cell' else 1 for dim, size in zip(re_exclusion_1D.dims, re_exclusion_1D.shape))}}
 )
 
 
